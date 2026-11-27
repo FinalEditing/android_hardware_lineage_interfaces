@@ -17,7 +17,7 @@
 namespace aidl::android::hardware::biometrics::fingerprint {
 
 namespace {
-constexpr int MAX_ENROLLMENTS_PER_USER = 5;
+constexpr int DEFAULT_MAX_ENROLLMENTS_PER_USER = 25;
 constexpr char HW_COMPONENT_ID[] = "fingerprintSensor";
 constexpr char HW_VERSION[] = "vendor/model/revision";
 constexpr char FW_VERSION[] = "1.01";
@@ -157,9 +157,13 @@ ndk::ScopedAStatus Fingerprint::getSensorProps(std::vector<SensorProps>* out) {
     auto sensorStrength = mConfig->get<std::int32_t>("sensor_strength");
     auto navigationGuesture = mConfig->get<bool>("navigation_gesture");
     auto detectInteraction = mConfig->get<bool>("detect_interaction");
+    auto maxEnrollments = mConfig->get<std::int32_t>("max_enrollments_per_user");
+    if (maxEnrollments <= 0) {
+        maxEnrollments = DEFAULT_MAX_ENROLLMENTS_PER_USER;
+    }
 
     common::CommonProps commonProps = {sensorId, (common::SensorStrength)sensorStrength,
-                                       MAX_ENROLLMENTS_PER_USER, componentInfo};
+                                       maxEnrollments, componentInfo};
 
     std::vector<SensorLocation> sensorLocations = getSensorLocations();
 
@@ -168,8 +172,8 @@ ndk::ScopedAStatus Fingerprint::getSensorProps(std::vector<SensorProps>* out) {
                    std::back_inserter(sensorLocationStrings),
                    [](const SensorLocation& obj) { return obj.toString(); });
 
-    ALOGI("sensor id: %d, type: %s, location: %s", sensorId,
-          ::android::internal::ToString(mSensorType).c_str(),
+    ALOGI("sensor id: %d, type: %s, maxEnrollments: %d, location: %s", sensorId,
+          ::android::internal::ToString(mSensorType).c_str(), maxEnrollments,
           ::android::base::Join(sensorLocationStrings, ", ").c_str());
 
     *out = {{commonProps, mSensorType, sensorLocations, navigationGuesture, detectInteraction,
