@@ -60,3 +60,12 @@ prop {
     api_name: "detect_interaction"
 }
 
+# maximum number of fingerprint enrollments per user (default: 25)
+prop {
+    prop_name: "persist.vendor.fingerprint.max_enrollments_per_user"
+    type: Integer
+    scope: Internal
+    access: ReadWrite
+    api_name: "max_enrollments_per_user"
+}
+
